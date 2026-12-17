@@ -1,6 +1,7 @@
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { AuthProvider, useAuth } from '../lib/auth';
+import '../lib/backgroundSync'; // registers the background step-sync task at startup
 
 function RootNavigator() {
   const { session, loading } = useAuth();

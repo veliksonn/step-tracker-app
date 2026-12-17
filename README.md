@@ -20,7 +20,7 @@ See your friends' daily steps and compete on a leaderboard, whatever phone or wa
 ## Plan
 1. Foundation: app skeleton, health reading, database schema ✓
 2. Core app: sign-in, friends via invite code, friends' steps, daily/weekly leaderboard ✓
-3. Background sync: upload steps when the watch syncs, without opening the app
+3. Background sync: upload steps when the watch syncs, without opening the app ✓ (Android; iPhone later)
 4. Install on phones and gather feedback before a store launch
 
 ## Running it (developer notes)

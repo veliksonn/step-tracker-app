@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { disableBackgroundSync } from './backgroundSync';
 
 export type Profile = { id: string; display_name: string; invite_code: string };
 
@@ -83,4 +84,7 @@ export async function updateDisplayName(userId: string, name: string) {
   if (error) throw error;
 }
 
-export const signOut = () => supabase.auth.signOut();
+export async function signOut() {
+  await disableBackgroundSync().catch(() => {});
+  await supabase.auth.signOut();
+}

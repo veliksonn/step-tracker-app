@@ -44,7 +44,8 @@
             "minSdkVersion": 26
           }
         }
-      ]
+      ],
+      "expo-background-task"
     ]
   }
 }

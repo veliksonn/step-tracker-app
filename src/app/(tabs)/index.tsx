@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../../lib/auth';
-import { checkHealth, hasStepAccess, requestStepAccess, type HealthStatus } from '../../lib/health';
+import { checkHealth, hasBackgroundAccess, hasStepAccess, requestStepAccess, type HealthStatus } from '../../lib/health';
+import { enableBackgroundSync } from '../../lib/backgroundSync';
 import { getLeaderboard, syncTodaySteps, watchSteps, type LeaderboardRow } from '../../lib/steps';
 import { localDay } from '../../lib/dates';
 import { LeaderboardList } from '../../components/LeaderboardList';
@@ -13,6 +14,7 @@ export default function TodayScreen() {
   const userId = session?.user.id;
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [hasAccess, setHasAccess] = useState(false);
+  const [background, setBackground] = useState<boolean | null>(null);
   const [mySteps, setMySteps] = useState<number | null>(null);
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,6 +46,15 @@ export default function TodayScreen() {
     });
   }, []);
 
+  // Once steps can be read, turn on background syncing (if allowed).
+  useEffect(() => {
+    if (!hasAccess) return;
+    (async () => {
+      const allowed = await hasBackgroundAccess().catch(() => false);
+      setBackground(allowed && (await enableBackgroundSync().catch(() => false)));
+    })();
+  }, [hasAccess]);
+
   useFocusEffect(
     useCallback(() => {
       refresh();
@@ -57,6 +68,10 @@ export default function TodayScreen() {
     const ok = await requestStepAccess();
     setHasAccess(ok);
     if (!ok) setError('Step access was not granted. You can change this in Health Connect settings.');
+    else {
+      const allowed = await hasBackgroundAccess().catch(() => false);
+      setBackground(allowed && (await enableBackgroundSync().catch(() => false)));
+    }
   };
 
   return (
@@ -70,6 +85,17 @@ export default function TodayScreen() {
       </View>
 
       {health === 'ready' && !hasAccess && <Button title="Connect Health Connect" onPress={connect} />}
+      {hasAccess && background === true && (
+        <Text style={styles.note}>Background updates are on. Friends see your steps without you opening the app.</Text>
+      )}
+      {hasAccess && background === false && (
+        <>
+          <Text style={styles.note}>
+            Allow "Access data in the background" so your steps update while the app is closed.
+          </Text>
+          <Button title="Allow background updates" variant="secondary" onPress={connect} />
+        </>
+      )}
       {health === 'not-installed' && (
         <Text style={styles.note}>Install Health Connect from the Play Store, then reopen the app.</Text>
       )}

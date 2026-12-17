@@ -1,18 +1,16 @@
 // Saving my steps and reading friends' steps.
 import { Platform } from 'react-native';
-import { getTodaySteps } from './health';
+import { getStepsForDay } from './health';
 import { supabase } from './supabase';
 import { localDay } from './dates';
 
 export type LeaderboardRow = { user_id: string; display_name: string; total_steps: number };
 
-/** Reads today's steps from the phone and saves them. Returns the step count. */
-export async function syncTodaySteps(userId: string): Promise<number> {
-  const steps = await getTodaySteps();
+async function saveDay(userId: string, day: Date, steps: number) {
   const { error } = await supabase.from('daily_steps').upsert(
     {
       user_id: userId,
-      day: localDay(),
+      day: localDay(day),
       steps,
       source: Platform.OS === 'android' ? 'health_connect' : 'apple_health',
       updated_at: new Date().toISOString(),
@@ -20,7 +18,20 @@ export async function syncTodaySteps(userId: string): Promise<number> {
     { onConflict: 'user_id,day' },
   );
   if (error) throw error;
-  return steps;
+}
+
+/**
+ * Reads today's and yesterday's steps from the phone and saves them.
+ * Yesterday is included because a watch often syncs the last steps of the day after midnight.
+ * Returns today's step count.
+ */
+export async function syncTodaySteps(userId: string): Promise<number> {
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const [todaySteps, yesterdaySteps] = await Promise.all([getStepsForDay(today), getStepsForDay(yesterday)]);
+  await Promise.all([saveDay(userId, today, todaySteps), saveDay(userId, yesterday, yesterdaySteps)]);
+  return todaySteps;
 }
 
 export async function getLeaderboard(startDay: string, endDay: string): Promise<LeaderboardRow[]> {

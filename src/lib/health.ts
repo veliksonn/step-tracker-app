@@ -38,18 +38,30 @@ export async function hasStepAccess(): Promise<boolean> {
   return granted.some((p) => p.recordType === 'Steps' && p.accessType === 'read');
 }
 
-/** Total steps between local midnight and now. */
-export async function getTodaySteps(): Promise<number> {
+/** True if the app may read Health Connect while closed (Android 14+ asks separately). */
+export async function hasBackgroundAccess(): Promise<boolean> {
   await initialize();
-  const start = new Date();
+  const granted = await getGrantedPermissions();
+  return granted.some((p) => p.recordType === 'BackgroundAccessPermission');
+}
+
+/** Total steps on a calendar day (local time). For today, counts up to now. */
+export async function getStepsForDay(day: Date): Promise<number> {
+  await initialize();
+  const start = new Date(day);
   start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  const now = new Date();
   const result = await aggregateRecord({
     recordType: 'Steps',
     timeRangeFilter: {
       operator: 'between',
       startTime: start.toISOString(),
-      endTime: new Date().toISOString(),
+      endTime: (end < now ? end : now).toISOString(),
     },
   });
   return result.COUNT_TOTAL ?? 0;
 }
+
+export const getTodaySteps = () => getStepsForDay(new Date());
