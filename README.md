@@ -18,8 +18,8 @@ See your friends' daily steps and compete on a leaderboard, whatever phone or wa
 - `supabase/migrations/` – database schema
 
 ## Plan
-1. Foundation: app skeleton, health reading, database schema ← *this step*
-2. Core app: sign-in, friends via invite code, friends' steps, daily/weekly leaderboard
+1. Foundation: app skeleton, health reading, database schema ✓
+2. Core app: sign-in, friends via invite code, friends' steps, daily/weekly leaderboard ✓
 3. Background sync: upload steps when the watch syncs, without opening the app
 4. Install on phones and gather feedback before a store launch
 

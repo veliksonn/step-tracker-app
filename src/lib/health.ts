@@ -4,6 +4,7 @@
 import { Platform } from 'react-native';
 import {
   aggregateRecord,
+  getGrantedPermissions,
   getSdkStatus,
   initialize,
   requestPermission,
@@ -28,6 +29,13 @@ export async function requestStepAccess(): Promise<boolean> {
     { accessType: 'read', recordType: 'BackgroundAccessPermission' },
   ]);
   return granted.some((p) => p.recordType === 'Steps');
+}
+
+/** True if step access was already granted (never shows a prompt). */
+export async function hasStepAccess(): Promise<boolean> {
+  await initialize();
+  const granted = await getGrantedPermissions();
+  return granted.some((p) => p.recordType === 'Steps' && p.accessType === 'read');
 }
 
 /** Total steps between local midnight and now. */
