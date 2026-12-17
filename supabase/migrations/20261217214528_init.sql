@@ -1,5 +1,5 @@
 -- Step Tracker: accounts, friends, daily steps and leaderboard.
--- Run this once in the Supabase SQL editor (or with `supabase db push`).
+-- Applied to the hosted project on 2026-12-17 (version 20261217214528).
 
 -- One profile per signed-in user.
 create table public.profiles (
@@ -53,21 +53,21 @@ alter table public.friendships enable row level security;
 alter table public.daily_steps enable row level security;
 
 create policy "see self and friends" on public.profiles
-  for select using (public.is_me_or_friend(id));
+  for select to authenticated using (public.is_me_or_friend(id));
 create policy "edit own profile" on public.profiles
-  for update using (id = auth.uid()) with check (id = auth.uid());
+  for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
 create policy "see own friendships" on public.friendships
-  for select using (user_id = auth.uid());
+  for select to authenticated using (user_id = auth.uid());
 create policy "remove own friendships" on public.friendships
-  for delete using (user_id = auth.uid());
+  for delete to authenticated using (user_id = auth.uid());
 
 create policy "see self and friends steps" on public.daily_steps
-  for select using (public.is_me_or_friend(user_id));
+  for select to authenticated using (public.is_me_or_friend(user_id));
 create policy "write own steps" on public.daily_steps
-  for insert with check (user_id = auth.uid());
+  for insert to authenticated with check (user_id = auth.uid());
 create policy "update own steps" on public.daily_steps
-  for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- Accept a friend's invite code. Creates the friendship both ways.
 create function public.accept_invite(code text) returns uuid
@@ -96,6 +96,12 @@ language sql stable security definer set search_path = public as $$
   order by total_steps desc;
 $$;
 
+-- Only signed-in users may call these; the sign-up trigger is never callable directly.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.is_me_or_friend(uuid) from public, anon;
+revoke execute on function public.accept_invite(text) from public, anon;
+revoke execute on function public.leaderboard(date, date) from public, anon;
+grant execute on function public.is_me_or_friend(uuid) to authenticated;
 grant execute on function public.accept_invite(text) to authenticated;
 grant execute on function public.leaderboard(date, date) to authenticated;
 
