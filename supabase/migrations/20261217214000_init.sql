@@ -1,13 +1,11 @@
 -- Step Tracker: accounts, friends, daily steps and leaderboard.
 -- Run this once in the Supabase SQL editor (or with `supabase db push`).
 
-create extension if not exists pgcrypto;
-
 -- One profile per signed-in user.
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null default 'New walker',
-  invite_code text not null unique default upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 8)),
+  invite_code text not null unique default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)),
   created_at timestamptz not null default now()
 );
 

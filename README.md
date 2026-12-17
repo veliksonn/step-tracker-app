@@ -29,4 +29,8 @@ Health Connect needs a development build (it does not work in Expo Go):
 npm install
 npx expo run:android   # or build an APK with EAS
 ```
-Put the Supabase project URL and anon key in `app.json` → `expo.extra`.
+Copy `.env.example` to `.env.local` and fill in the Supabase URL and publishable key
+(both are public values). `npm run check:supabase` tests the connection.
+
+Database changes live in `supabase/migrations/`; auth settings and email templates in `supabase/config.jsonc`
+and `supabase/templates/`. Sign-in uses a 6-digit code sent by email.
